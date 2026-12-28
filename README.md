@@ -1,3 +1,5 @@
+[AurCore 开发与构建说明](AURCORE.md)
+
 # OTAPI Unified Server Process (USP)
 
 OTAPI Unified Server Process (USP) is a re‑engineered Terraria server core that converts global static state into per‑server context. This lets you run multiple fully isolated server instances in a single process, while exposing a cleaner, safer API for networking, world data, and gameplay systems.
@@ -9,7 +11,7 @@ USP compiles a patched Terraria core into two assemblies:
 
 ## Pigeon-X · Terraria 1.4.6.2
 
-The current build guards disconnect logging when the socket or endpoint has already gone away. It also aligns the parallel world hash local with TileCollection. This build uses OTAPI.Upcoming 3.3.18. It fixes the assembly scope of ThreadLocal<T> and generic member signatures used by Terraria.TileData.NULLREF and EMPTYREF. The companion [UnifierTSL tree](https://github.com/Pigeon-X/UnifierTSL/tree/main) requires the local package `OTAPI.USP 1.2.2-terraria.1.4.6.2`. The game version is the Git tag. No public NuGet release is required.
+The current build guards disconnect logging when the socket or endpoint has already gone away. It also aligns the parallel world hash local with TileCollection. This build uses OTAPI.Upcoming 3.3.18. It fixes the assembly scope of ThreadLocal<T> and generic member signatures used by Terraria.TileData.NULLREF and EMPTYREF. The companion [UnifierTSL tree](https://github.com/Pigeon-X/AurCore.Server/tree/main) requires the local package `OTAPI.USP 1.2.2-terraria.1.4.6.2`. The game version is the Git tag. No public NuGet release is required.
 
 Use a clean checkout with a .NET 9 runtime and a current SDK supporting net9.0. From this repository root in PowerShell, run the following commands. The patcher rewrites files in its working directory, so use a fresh copy of the build output.
 
