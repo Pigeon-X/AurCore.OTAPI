@@ -11,13 +11,13 @@ USP compiles a patched Terraria core into two assemblies:
 
 ## Pigeon-X · Terraria 1.4.6.2
 
-The current build guards disconnect logging when the socket or endpoint has already gone away. It also aligns the parallel world hash local with TileCollection. This build uses OTAPI.Upcoming 3.3.18. It fixes the assembly scope of ThreadLocal<T> and generic member signatures used by Terraria.TileData.NULLREF and EMPTYREF. The companion [UnifierTSL tree](https://github.com/Pigeon-X/AurCore.Server/tree/main) requires the local package `OTAPI.USP 1.2.2-terraria.1.4.6.2`. The game version is the Git tag. No public NuGet release is required.
+The current build guards disconnect logging when the socket or endpoint has already gone away. It also aligns the parallel world hash local with TileCollection. This build uses OTAPI.Upcoming 3.3.18. It fixes the assembly scope of ThreadLocal<T> and generic member signatures used by Terraria.TileData.NULLREF and EMPTYREF. The standalone host uses the local package `OTAPI.USP 1.2.3-terraria.1.4.6.2`. This version passes the owning world's context to rewritten module-local delegates, including placement hooks. The legacy compatibility build remains pinned to 1.2.2. No public NuGet release is required.
 
 Use a clean checkout with a .NET 9 runtime and a current SDK supporting net9.0. From this repository root in PowerShell, run the following commands. The patcher rewrites files in its working directory, so use a fresh copy of the build output.
 
 ```powershell
-$v = '1.2.2-terraria.1.4.6.2'
-$flags = @("-p:Version=$v", "-p:InformationalVersion=$v", '-p:AssemblyVersion=1.2.0.0', '-p:FileVersion=1.2.0.0', '-p:IncludeSourceRevisionInInformationalVersion=false', '-p:DisableGitVersion=true', '-p:DisableGitVersionTask=true')
+$v = '1.2.3-terraria.1.4.6.2'
+$flags = @("-p:Version=$v", "-p:InformationalVersion=$v", '-p:AssemblyVersion=1.2.0.0', '-p:FileVersion=1.2.3.0', '-p:IncludeSourceRevisionInInformationalVersion=false', '-p:DisableGitVersion=true', '-p:DisableGitVersionTask=true')
 dotnet test src/OTAPI.UnifiedServerProcess.UnitTests -c Release @flags
 if ($LASTEXITCODE) { throw 'Tests failed' }
 dotnet build src/OTAPI.UnifiedServerProcess -c Release @flags
@@ -32,7 +32,9 @@ Push-Location $work
 try {
     dotnet OTAPI.UnifiedServerProcess.dll
     if ($LASTEXITCODE) { throw 'Patch failed' }
-    Copy-Item OTAPI.USP.nupkg (Join-Path $feed.FullName "OTAPI.USP.$v.nupkg")
+    $package = Join-Path $feed.FullName "OTAPI.USP.$v.nupkg"
+    [IO.File]::Copy((Resolve-Path OTAPI.USP.nupkg).Path, $package, $false)
+    Get-FileHash -LiteralPath $package -Algorithm SHA256
 } finally { Pop-Location }
 ```
 

@@ -16,6 +16,52 @@ namespace OTAPI.UnifiedServerProcess.UnitTests
     public class DelegatePlaceholderProcessorByRefTests
     {
         [Fact]
+        public void Apply_RetargetsInvokeOfARewrittenModuleLocalDelegateOnly() {
+            using var module = CreateModuleWithResolver("USP.DelegatePlaceholderProcessor.LocalInvoke");
+            var root = new TypeDefinition("UnifiedServerProcess", "RootContext",
+                TypeAttributes.Public | TypeAttributes.Class, module.TypeSystem.Object);
+            var placement = new TypeDefinition("Terraria.DataStructures", "PlacementHook",
+                TypeAttributes.Public | TypeAttributes.Class, module.TypeSystem.Object);
+            var option = new TypeDefinition("Terraria.WorldBuilding", "AWorldGenerationOption",
+                TypeAttributes.Public | TypeAttributes.Class, module.TypeSystem.Object);
+            module.Types.Add(root);
+            module.Types.Add(placement);
+            module.Types.Add(option);
+            var original = CreateDelegateType(module, "Tests", "HookFormat",
+                module.TypeSystem.Int32, Enumerable.Repeat(module.TypeSystem.Int32, 6).ToArray());
+            var seed = CreateDelegateType(module, "Tests", "SeedChanged", module.TypeSystem.Void, module.TypeSystem.Boolean);
+            option.Fields.Add(new FieldDefinition("OnOptionStateChanged", FieldAttributes.Public | FieldAttributes.Static, seed));
+            var hook = new FieldDefinition("hook", FieldAttributes.Public, original);
+            var other = new FieldDefinition("other", FieldAttributes.Public, original);
+            placement.Fields.Add(hook);
+            placement.Fields.Add(other);
+            var caller = new MethodDefinition("CanPlace", MethodAttributes.Public, module.TypeSystem.Int32);
+            placement.Methods.Add(caller);
+            var il = caller.Body.GetILProcessor();
+            Instruction Call(FieldDefinition field) {
+                il.Emit(OpCodes.Ldarg_0);
+                il.Emit(OpCodes.Ldfld, field);
+                for (int i = 0; i < 6; i++) il.Emit(OpCodes.Ldc_I4_0);
+                var call = il.Create(OpCodes.Callvirt, original.Methods.Single(m => m.Name == "Invoke"));
+                il.Append(call);
+                return call;
+            }
+            var changed = Call(hook);
+            il.Emit(OpCodes.Pop);
+            var unchanged = Call(other);
+            il.Emit(OpCodes.Ret);
+
+            var processor = new DelegatePlaceholderProcessor(new AnalyzerGroups(new NullLogger(), module));
+            var source = new PatcherArgumentSource(module, root);
+            processor.Apply(new TestComponent(new NullLogger()), ref source);
+            processor.ClearJumpSitesCache();
+
+            Assert.NotEqual(original.FullName, hook.FieldType.FullName);
+            Assert.Equal(hook.FieldType.FullName, ((MethodReference)changed.Operand).DeclaringType.FullName);
+            Assert.Equal(original.FullName, ((MethodReference)unchanged.Operand).DeclaringType.FullName);
+        }
+
+        [Fact]
         public void Apply_PropagatesDelegateRewriteThroughByRefFieldAndLocalAddresses() {
             using var module = CreateModuleWithResolver("USP.DelegatePlaceholderProcessor.ByRef");
 

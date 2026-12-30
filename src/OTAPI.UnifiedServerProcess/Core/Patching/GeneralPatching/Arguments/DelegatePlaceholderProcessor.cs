@@ -1367,7 +1367,11 @@ namespace OTAPI.UnifiedServerProcess.Core.Patching.GeneralPatching.Arguments
                 Stack<ValueSeed> valueWork,
                 Stack<MethodSeedWorkItem> globalWork) {
 
-                if (calleeDef is null || calleeDef.Module != module) {
+                // A game's own delegate (PlacementHook.HookFormat) resolves in this module too.
+                // Retarget only calls whose receiver came from the rewritten field. The later
+                // context pass then supplies the owning world's RootContext to Invoke.
+                if (calleeDef is null || calleeDef.Module != module ||
+                    calleeRef.Name == "Invoke" && infectedThis.InfectedType.FullName == infectedThis.Transform.NewDelegateTypeDef.FullName) {
                     if (TryRetargetCallToTransformedDeclaringType(callInst, calleeRef, infectedThis.Transform)) {
                         calleeRef = (MethodReference)callInst.Operand;
                         calleeDef = calleeRef.TryResolve();
